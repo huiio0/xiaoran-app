@@ -1,0 +1,17 @@
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build unsigned IPA
+        script: |
+          set -e
+          xcodebuild -project Xiaoran.xcodeproj -scheme Xiaoran -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" clean build
+          rm -rf build/Payload build/Xiaoran.ipa
+          mkdir -p build/Payload
+          cp -R build/Build/Products/Release-iphoneos/Xiaoran.app build/Payload/
+          cd build && zip -r Xiaoran.ipa Payload
+    artifacts:
+      - build/*.ipa
