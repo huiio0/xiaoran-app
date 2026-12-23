@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>小然</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,sans-serif;background:linear-gradient(#ffe3f0,#fff7e6);color:#6b3350;min-height:100vh}
+header{padding:18px;text-align:center}.cat{font-size:64px}.title{font-size:30px;font-weight:800}.coin{background:#fff;border-radius:999px;padding:6px 14px;display:inline-block;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}.card{background:#fff;border:0;border-radius:20px;padding:20px 8px;font-size:18px;font-weight:700;color:#6b3350;box-shadow:0 4px 14px #f3b8d055}.card span{display:block;font-size:40px;margin-bottom:8px}
+.view{display:none;padding:14px;text-align:center}.view.on{display:block}.back{float:left;border:0;background:#fff;border-radius:999px;padding:8px 14px;font-weight:700}
+button.act{background:#ff7eb6;color:#fff;border:0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:800;margin:6px}
+.bar{height:18px;background:#fff;border-radius:99px;overflow:hidden;margin:14px}.bar i{display:block;height:100%;width:0;background:#ff7eb6}
+canvas{background:#fff;border-radius:18px;max-width:100%;touch-action:none}
+.board{display:grid;gap:6px;justify-content:center;margin:14px auto}.cell{width:52px;height:52px;border:0;border-radius:12px;background:#fff;font-size:28px}.cell.sel{outline:3px solid #ff7eb6}.cell.hide{color:transparent}
+.big{font-size:80px;margin:16px}.msg{min-height:28px;font-weight:700}
+</style></head><body>
+<div id="home"><header><div class="cat">🐱🎀</div><div class="title">小然游戏合集</div><p class="coin">🪙 <b id="coins">0</b></p></header>
+<div class="grid" id="menu"></div></div>
+
+<section class="view" id="v-class"><button class="back" onclick="go('home')">← 返回</button><h2>📚 上课偷写数学</h2><div class="big" id="teacher">👨‍🏫</div><p class="msg" id="classMsg">王哲明讲《赤壁赋》，按住偷写，他咳嗽转身就松手！</p><div class="bar"><i id="classBar"></i></div><button class="act" id="holdBtn">按住偷写 ✏️</button></section>
+
+<section class="view" id="v-run"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🏃‍♀️ 小然跑酷</h2><p class="msg" id="runMsg">点左右换道，吃金币躲书堆！</p><canvas id="runCv" width="330" height="420"></canvas><br><button class="act" onclick="laneMove(-1)">◀ 左</button><button class="act" onclick="startRun()">开始</button><button class="act" onclick="laneMove(1)">右 ▶</button></section>
+
+<section class="view" id="v-hit"><button class="back" onclick="go('home')">← 返回</button><h2>🖐️ 打小然</h2><div class="big" id="hitFace">🐱</div><p class="msg" id="hitMsg">小然老老实实站好啦</p><p>挨打 <b id="hitN">0</b> 下 · 心情 <b id="mood">100</b></p>
+<button class="act" onclick="hit('slap')">打手板</button><button class="act" onclick="hit('ruler')">戒尺</button><button class="act" onclick="hit('feed')">喂排骨🍖</button><button class="act" onclick="hit('pat')">摸摸头</button></section>
+
+<section class="view" id="v-match"><button class="back" onclick="go('home')">← 返回</button><h2>🍬 消消乐</h2><p class="msg" id="matchMsg">点两个相邻的交换，三个连一起消除</p><div class="board" id="matchBoard" style="grid-template-columns:repeat(6,52px)"></div><button class="act" onclick="initMatch()">重开</button></section>
+
+<section class="view" id="v-memory"><button class="back" onclick="go('home')">← 返回</button><h2>🃏 翻牌记忆</h2><p class="msg" id="memMsg">找到所有一样的牌</p><div class="board" id="memBoard" style="grid-template-columns:repeat(4,52px)"></div><button class="act" onclick="initMem()">重开</button></section>
+
+<section class="view" id="v-rps"><button class="back" onclick="go('home')">← 返回</button><h2>✊ 猜拳</h2><div class="big" id="rpsFace">👨‍🏫 ✊</div><p class="msg" id="rpsMsg">先赢5局，先赢王哲明！</p><p>小然 <b id="rpsMe">0</b> : <b id="rpsHe">0</b> 王哲明</p>
+<button class="act" onclick="rps(0)">✊ 石头</button><button class="act" onclick="rps(1)">✂️ 剪刀</button><button class="act" onclick="rps(2)">✋ 布</button></section>
+
+<section class="view" id="v-cut"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🍖 切排骨</h2><p class="msg" id="cutMsg">点掉排骨，别点戒尺！60秒</p><canvas id="cutCv" width="330" height="420"></canvas><br><button class="act" onclick="startCut()">开始</button></section>
+
+<section class="view" id="v-mole"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🔨 打地鼠</h2><p class="msg" id="moleMsg">敲偷吃排骨的小然，别敲吕文彬！</p><div class="board" id="moleBoard" style="grid-template-columns:repeat(3,72px)"></div><button class="act" onclick="startMole()">开始</button></section>
+
+<script>
+var coins=+(localStorage.getItem('xrCoins')||0);
+function saveCoins(n){coins+=n;localStorage.setItem('xrCoins',coins);document.getElementById('coins').textContent=coins}
+document.getElementById('coins').textContent=coins;
+var games=[['class','📚','上课偷写'],['run','🏃‍♀️','跑酷'],['hit','🖐️','打小然'],['match','🍬','消消乐'],['memory','🃏','翻牌记忆'],['rps','✊','猜拳'],['cut','🍖','切排骨'],['mole','🔨','打地鼠']];
+var menu=document.getElementById('menu');
+games.forEach(function(g){var b=document.createElement('button');b.className='card';b.innerHTML='<span>'+g[1]+'</span>'+g[2];b.onclick=function(){go('v-'+g[0]);if(g[0]=='match')initMatch();if(g[0]=='memory')initMem();if(g[0]=='mole')drawMole(-1)};menu.appendChild(b)});
+function go(id){document.querySelectorAll('.view').forEach(function(v){v.classList.remove('on')});document.getElementById('home').style.display=id=='home'?'block':'none';if(id!='home')document.getElementById(id).classList.add('on')}
+var timers=[];function every(fn,ms){var t=setInterval(fn,ms);timers.push(t);return t}function stopAll(){timers.forEach(clearInterval);timers=[]}
+/* 上课 */
+var prog=0,holding=false,looking=false;
+setInterval(function(){if(!document.getElementById('v-class').classList.contains('on'))return;
+ if(Math.random()<.18){looking=!looking;document.getElementById('teacher').textContent=looking?'👀👨‍🏫':'👨‍🏫';document.getElementById('classMsg').textContent=looking?'咳咳！他转过来了，快松手！':'他转过去讲课啦，偷写！'}
+ if(holding&&looking){prog=Math.max(0,prog-25);document.getElementById('classMsg').textContent='被发现啦！苏然！站住！'}
+ else if(holding){prog+=4;if(prog>=100){prog=0;saveCoins(50);document.getElementById('classMsg').textContent='6道题写完没被抓！+50金币🎉'}}
+ document.getElementById('classBar').style.width=prog+'%'},300);
+var hb=document.getElementById('holdBtn');
+hb.addEventListener('touchstart',function(e){e.preventDefault();holding=true});hb.addEventListener('touchend',function(){holding=false});
+hb.addEventListener('mousedown',function(){holding=true});hb.addEventListener('mouseup',function(){holding=false});
+/* 跑酷 */
+var lane=1,items=[],runScore=0,runOn=false;
+function laneMove(d){lane=Math.max(0,Math.min(2,lane+d))}
+function startRun(){stopAll();items=[];runScore=0;runOn=true;var cv=document.getElementById('runCv'),x=cv.getContext('2d');
+ every(function(){if(Math.random()<.25)items.push({l:Math.floor(Math.random()*3),y:-30,t:Math.random()<.65?'🪙':'📚'});
+  x.clearRect(0,0,330,420);x.fillStyle='#ffe3f0';x.fillRect(0,0,330,420);
+  for(var i=1;i<3;i++){x.fillStyle='#fff';x.fillRect(i*110-2,0,4,420)}
+  x.font='44px serif';x.fillText('🐱',lane*110+30,370);
+  items=items.filter(function(it){it.y+=7;x.fillText(it.t,it.l*110+32,it.y);
+   if(it.y>330&&it.y<385&&it.l==lane){if(it.t=='🪙'){runScore+=10;saveCoins(10);document.getElementById('runMsg').textContent='吃到金币！分数 '+runScore;return false}
+    stopAll();runOn=false;document.getElementById('runMsg').textContent='撞上啦，王哲明冲出来抓到小然！分数 '+runScore;return false}
+   return it.y<450})},50)}
+/* 打小然 */
+var hitN=0,mood=100;
+function hit(k){var f=document.getElementById('hitFace'),m=document.getElementById('hitMsg');
+ if(k=='slap'||k=='ruler'){hitN++;mood=Math.max(0,mood-12);f.textContent=mood<35?'😭':'🥺';m.textContent=k=='slap'?'啪！打手板，小然嘴硬着呢':'戒尺来了，小然含泪了'}
+ if(k=='feed'){mood=Math.min(100,mood+25);f.textContent='😋';m.textContent='排骨真香，哄好啦🍖'}
+ if(k=='pat'){mood=Math.min(100,mood+15);f.textContent='🥰';m.textContent='摸摸头，不哭了'}
+ document.getElementById('hitN').textContent=hitN;document.getElementById('mood').textContent=mood}
+/* 消消乐 */
+var icons=['🐱','🍖','🎀','📚','🍬'],mb=[],sel=-1;
+function initMatch(){mb=[];for(var i=0;i<36;i++)mb.push(icons[Math.floor(Math.random()*icons.length)]);sel=-1;drawMatch()}
+function drawMatch(){var b=document.getElementById('matchBoard');b.innerHTML='';mb.forEach(function(v,i){var c=document.createElement('button');c.className='cell'+(i==sel?' sel':'');c.textContent=v;c.onclick=function(){pickMatch(i)};b.appendChild(c)})}
+function findMatches(){var s={};for(var r=0;r<6;r++)for(var c=0;c<4;c++){var i=r*6+c;if(mb[i]==mb[i+1]&&mb[i]==mb[i+2]){s[i]=s[i+1]=s[i+2]=1}}
+ for(var r2=0;r2<4;r2++)for(var c2=0;c2<6;c2++){var j=r2*6+c2;if(mb[j]==mb[j+6]&&mb[j]==mb[j+12]){s[j]=s[j+6]=s[j+12]=1}}return Object.keys(s)}
+function pickMatch(i){if(sel<0){sel=i;drawMatch();return}
+ var a=sel;sel=-1;if(Math.abs(a-i)!=1&&Math.abs(a-i)!=6){drawMatch();return}
+ var t=mb[a];mb[a]=mb[i];mb[i]=t;var m=findMatches();
+ if(!m.length){t=mb[a];mb[a]=mb[i];mb[i]=t;document.getElementById('matchMsg').textContent='没连上，换个试试'}
+ else{m.forEach(function(k){mb[k]=icons[Math.floor(Math.random()*icons.length)]});saveCoins(m.length*5);document.getElementById('matchMsg').textContent='消掉 '+m.length+' 个！+'+(m.length*5)+'金币'}
+ drawMatch()}
+/* 翻牌 */
+var mem=[],open=[],done=0,lock=false;
+function initMem(){var base=['🐱','🍖','🎀','📚','🍬','✏️','🏃‍♀️','👨‍🏫'];mem=base.concat(base).sort(function(){return Math.random()-.5});open=[];done=0;drawMem()}
+function drawMem(){var b=document.getElementById('memBoard');b.innerHTML='';mem.forEach(function(v,i){var c=document.createElement('button');var show=open.indexOf(i)>=0||v=='';c.className='cell'+(show?'':' hide');c.textContent=show?(v||'✅'):'❓';c.onclick=function(){pickMem(i)};b.appendChild(c)})}
+function pickMem(i){if(lock||open.indexOf(i)>=0||mem[i]=='')return;open.push(i);drawMem();
+ if(open.length==2){lock=true;setTimeout(function(){if(mem[open[0]]==mem[open[1]]){mem[open[0]]=mem[open[1]]='';done++;saveCoins(10);document.getElementById('memMsg').textContent='配对成功 +10金币';if(done==8)document.getElementById('memMsg').textContent='全翻完啦！🎉'}open=[];lock=false;drawMem()},600)}}
+/* 猜拳 */
+var me=0,he=0,names=['✊','✂️','✋'];
+function rps(k){var h=Math.floor(Math.random()*3);document.getElementById('rpsFace').textContent='🐱'+names[k]+'  👨‍🏫'+names[h];
+ var m=document.getElementById('rpsMsg');
+ if(k==h)m.textContent='平局，再来';
+ else if((k==0&&h==1)||(k==1&&h==2)||(k==2&&h==0)){me++;m.textContent='小然赢一局！'}else{he++;m.textContent='王哲明赢一局'}
+ document.getElementById('rpsMe').textContent=me;document.getElementById('rpsHe').textContent=he;
+ if(me>=5||he>=5){if(me>=5){saveCoins(50);m.textContent='小然赢啦！+50金币🎉'}else m.textContent='王哲明赢了，再来一盘';me=he=0;document.getElementById('rpsMe').textContent=0;document.getElementById('rpsHe').textContent=0}}
+/* 切排骨 */
+var cutItems=[],cutScore=0,cutTime=0;
+function startCut(){stopAll();cutItems=[];cutScore=0;cutTime=60;var cv=document.getElementById('cutCv'),x=cv.getContext('2d');
+ cv.onclick=function(e){var r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*330/r.width,py=(e.clientY-r.top)*420/r.height;
+  cutItems=cutItems.filter(function(it){if(Math.abs(it.x-px)<38&&Math.abs(it.y-py)<38){if(it.t=='🍖'){cutScore+=10;saveCoins(10)}else cutScore=Math.max(0,cutScore-20);return false}return true})};
+ var tick=0;every(function(){tick++;if(tick%20==0)cutTime--;
+  if(cutTime<=0){stopAll();document.getElementById('cutMsg').textContent='时间到！得分 '+cutScore;return}
+  if(Math.random()<.2)cutItems.push({x:30+Math.random()*270,y:-20,t:Math.random()<.75?'🍖':'📏'});
+  x.clearRect(0,0,330,420);x.fillStyle='#fff7e6';x.fillRect(0,0,330,420);x.font='40px serif';
+  cutItems=cutItems.filter(function(it){it.y+=5;x.fillText(it.t,it.x-20,it.y);return it.y<450});
+  document.getElementById('cutMsg').textContent='得分 '+cutScore+' · 还剩 '+cutTime+'秒'},50)}
+/* 打地鼠 */
+var moleAt=-1,moleScore=0;
+function drawMole(at){var b=document.getElementById('moleBoard');b.innerHTML='';for(var i=0;i<9;i++){(function(i){var c=document.createElement('button');c.className='cell';c.style.width='72px';c.style.height='72px';c.textContent=i==at?(Math.random()<.8?'🐱':'👨'):'🕳️';c.onclick=function(){if(i==moleAt){if(c.textContent=='🐱'){moleScore+=10;saveCoins(10)}else moleScore=Math.max(0,moleScore-15);document.getElementById('moleMsg').textContent='得分 '+moleScore;moleAt=-1;drawMole(-1)}};b.appendChild(c)})(i)}}
+function startMole(){stopAll();moleScore=0;var n=0;every(function(){n++;if(n>30){stopAll();document.getElementById('moleMsg').textContent='结束！得分 '+moleScore;drawMole(-1);return}moleAt=Math.floor(Math.random()*9);drawMole(moleAt)},800)}
+</script></body></html>
