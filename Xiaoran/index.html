@@ -1,7 +1,7 @@
 <!DOCTYPE html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>小然</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font-family:-apple-system,sans-serif;background:linear-gradient(#ffe3f0,#fff7e6);color:#6b3350;min-height:100vh}
-header{padding:18px;text-align:center}.cat{font-size:64px}.title{font-size:30px;font-weight:800}.coin{background:#fff;border-radius:999px;padding:6px 14px;display:inline-block;font-weight:700}
+header{padding:18px;text-align:center}.cat{font-size:64px}.xr{display:inline-block;background:#fff;border:3px solid #ff9ec7;border-radius:50%;padding:10px 14px;box-shadow:0 4px 12px #f3b8d088}.title{font-size:30px;font-weight:800}.coin{background:#fff;border-radius:999px;padding:6px 14px;display:inline-block;font-weight:700}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:14px}.card{background:#fff;border:0;border-radius:20px;padding:20px 8px;font-size:18px;font-weight:700;color:#6b3350;box-shadow:0 4px 14px #f3b8d055}.card span{display:block;font-size:40px;margin-bottom:8px}
 .view{display:none;padding:14px;text-align:center}.view.on{display:block}.back{float:left;border:0;background:#fff;border-radius:999px;padding:8px 14px;font-weight:700}
 button.act{background:#ff7eb6;color:#fff;border:0;border-radius:999px;padding:13px 22px;font-size:17px;font-weight:800;margin:6px}
@@ -31,13 +31,20 @@ canvas{background:#fff;border-radius:18px;max-width:100%;touch-action:none}
 
 <section class="view" id="v-mole"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🔨 打地鼠</h2><p class="msg" id="moleMsg">敲偷吃排骨的小然，别敲吕文彬！</p><div class="board" id="moleBoard" style="grid-template-columns:repeat(3,72px)"></div><button class="act" onclick="startMole()">开始</button></section>
 
+<section class="view" id="v-jump"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🐱🎀 跳一跳踩排骨</h2><p class="msg" id="jumpMsg">按住蓄力松手跳，踩中排骨台子！</p><canvas id="jumpCv" width="330" height="300"></canvas><br><button class="act" id="jumpBtn">按住蓄力 🍖</button></section>
+<section class="view" id="v-hide"><button class="back" onclick="go('home')">← 返回</button><h2>🙈 王哲明抓人躲猫猫</h2><p class="msg" id="hideMsg">小然躲在哪个柜子后？点开找找，别被抓！</p><div class="board" id="hideBoard" style="grid-template-columns:repeat(3,72px)"></div><button class="act" onclick="initHide()">重新躲</button></section>
+<section class="view" id="v-badm"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🏸 小然打羽毛球</h2><p class="msg" id="badmMsg">点屏幕左右移动接球，别落地！</p><canvas id="badmCv" width="330" height="420"></canvas><br><button class="act" onclick="badmMove(-1)">◀</button><button class="act" onclick="startBadm()">开始</button><button class="act" onclick="badmMove(1)">▶</button></section>
+<section class="view" id="v-tower"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>🍖 叠排骨塔</h2><p class="msg" id="towerMsg">排骨左右晃，点一下落下叠高！</p><canvas id="towerCv" width="330" height="420"></canvas><br><button class="act" onclick="dropTower()">落下！</button><button class="act" onclick="startTower()">重开</button></section>
+<section class="view" id="v-rain"><button class="back" onclick="stopAll();go('home')">← 返回</button><h2>📏 躲戒尺雨</h2><p class="msg" id="rainMsg">左右躲戒尺，吃糖果！</p><canvas id="rainCv" width="330" height="420"></canvas><br><button class="act" onclick="rainMove(-1)">◀</button><button class="act" onclick="startRain()">开始</button><button class="act" onclick="rainMove(1)">▶</button></section>
+<section class="view" id="v-feedcat"><button class="back" onclick="go('home')">← 返回</button><h2>🐱🎀 喂猫小然</h2><div class="big"><span class="xr" id="catFace">🐱🎀</span></div><p class="msg" id="feedMsg">小然饿啦，喂她好吃的</p><p>饱腹 <b id="full">30</b> · 开心 <b id="happy">50</b></p><button class="act" onclick="feedCat('🍖')">排骨</button><button class="act" onclick="feedCat('🍬')">糖果</button><button class="act" onclick="feedCat('🥛')">牛奶</button><button class="act" onclick="feedCat('🎾')">陪玩</button></section>
+<section class="view" id="v-poem"><button class="back" onclick="go('home')">← 返回</button><h2>📜 背古诗闯关</h2><p class="msg" id="poemQ"></p><div id="poemOpts"></div><p class="msg" id="poemMsg">答对过关得金币</p><button class="act" onclick="initPoem()">重开</button></section>
 <script>
 var coins=+(localStorage.getItem('xrCoins')||0);
 function saveCoins(n){coins+=n;localStorage.setItem('xrCoins',coins);document.getElementById('coins').textContent=coins}
 document.getElementById('coins').textContent=coins;
-var games=[['class','📚','上课偷写'],['run','🏃‍♀️','跑酷'],['hit','🖐️','打小然'],['match','🍬','消消乐'],['memory','🃏','翻牌记忆'],['rps','✊','猜拳'],['cut','🍖','切排骨'],['mole','🔨','打地鼠']];
+var games=[['class','📚','上课偷写'],['run','🏃‍♀️','跑酷'],['hit','🖐️','打小然'],['match','🍬','消消乐'],['memory','🃏','翻牌记忆'],['rps','✊','猜拳'],['cut','🍖','切排骨'],['mole','🔨','打地鼠'],['jump','🐱','跳一跳'],['hide','🙈','躲猫猫'],['badm','🏸','打羽毛球'],['tower','🍖','叠排骨塔'],['rain','📏','躲戒尺雨'],['feedcat','🎀','喂猫小然'],['poem','📜','背古诗']];
 var menu=document.getElementById('menu');
-games.forEach(function(g){var b=document.createElement('button');b.className='card';b.innerHTML='<span>'+g[1]+'</span>'+g[2];b.onclick=function(){go('v-'+g[0]);if(g[0]=='match')initMatch();if(g[0]=='memory')initMem();if(g[0]=='mole')drawMole(-1)};menu.appendChild(b)});
+games.forEach(function(g){var b=document.createElement('button');b.className='card';b.innerHTML='<span>'+g[1]+'</span>'+g[2];b.onclick=function(){go('v-'+g[0]);if(g[0]=='match')initMatch();if(g[0]=='memory')initMem();if(g[0]=='mole')drawMole(-1);if(g[0]=='jump')drawJump(0);if(g[0]=='hide')initHide();if(g[0]=='poem')initPoem()};menu.appendChild(b)});
 function go(id){document.querySelectorAll('.view').forEach(function(v){v.classList.remove('on')});document.getElementById('home').style.display=id=='home'?'block':'none';if(id!='home')document.getElementById(id).classList.add('on')}
 var timers=[];function every(fn,ms){var t=setInterval(fn,ms);timers.push(t);return t}function stopAll(){timers.forEach(clearInterval);timers=[]}
 /* 上课 */
@@ -110,4 +117,59 @@ function startCut(){stopAll();cutItems=[];cutScore=0;cutTime=60;var cv=document.
 var moleAt=-1,moleScore=0;
 function drawMole(at){var b=document.getElementById('moleBoard');b.innerHTML='';for(var i=0;i<9;i++){(function(i){var c=document.createElement('button');c.className='cell';c.style.width='72px';c.style.height='72px';c.textContent=i==at?(Math.random()<.8?'🐱':'👨'):'🕳️';c.onclick=function(){if(i==moleAt){if(c.textContent=='🐱'){moleScore+=10;saveCoins(10)}else moleScore=Math.max(0,moleScore-15);document.getElementById('moleMsg').textContent='得分 '+moleScore;moleAt=-1;drawMole(-1)}};b.appendChild(c)})(i)}}
 function startMole(){stopAll();moleScore=0;var n=0;every(function(){n++;if(n>30){stopAll();document.getElementById('moleMsg').textContent='结束！得分 '+moleScore;drawMole(-1);return}moleAt=Math.floor(Math.random()*9);drawMole(moleAt)},800)}
+
+/* 跳一跳 */
+var jumpScore=0,jumpPow=0,jumpHold=false,platX=200;
+function drawJump(px){var cv=document.getElementById('jumpCv'),x=cv.getContext('2d');x.clearRect(0,0,330,300);x.fillStyle='#ffe3f0';x.fillRect(0,0,330,300);x.font='40px serif';x.fillText('🍖',20,260);x.fillText('🍖',platX,260);x.fillText('🐱',30+px,220);document.getElementById('jumpMsg').textContent='得分 '+jumpScore+' 蓄力 '+Math.round(jumpPow)}
+var jb=document.getElementById('jumpBtn');
+function jStart(e){e.preventDefault();jumpHold=true;jumpPow=0;stopAll();every(function(){if(jumpHold){jumpPow=Math.min(280,jumpPow+6);drawJump(0)}},30)}
+function jEnd(){if(!jumpHold)return;jumpHold=false;stopAll();var land=30+jumpPow;if(Math.abs(land-(platX+10))<45){jumpScore+=10;saveCoins(10);platX=120+Math.random()*170;drawJump(0);document.getElementById('jumpMsg').textContent='踩中啦！+10金币 得分 '+jumpScore}else{drawJump(jumpPow);document.getElementById('jumpMsg').textContent='没踩中，再试！得分 '+jumpScore}}
+jb.addEventListener('touchstart',jStart);jb.addEventListener('touchend',jEnd);jb.addEventListener('mousedown',jStart);jb.addEventListener('mouseup',jEnd);
+/* 躲猫猫 */
+var hideAt=0,hideTry=0;
+function initHide(){hideAt=Math.floor(Math.random()*9);hideTry=3;drawHide()}
+function drawHide(){var b=document.getElementById('hideBoard');b.innerHTML='';for(var i=0;i<9;i++){(function(i){var c=document.createElement('button');c.className='cell';c.style.width='72px';c.style.height='72px';c.textContent='🚪';c.onclick=function(){if(i==hideAt){c.textContent='🐱🎀';saveCoins(30);document.getElementById('hideMsg').textContent='找到小然啦！王哲明没抓到 +30金币'}else{c.textContent='👨‍🏫';hideTry--;document.getElementById('hideMsg').textContent=hideTry>0?'是王哲明！快跑，还能找 '+hideTry+' 次':'被抓到啦，重新躲吧'}};b.appendChild(c)})(i)}}
+/* 羽毛球 */
+var bx=165,by=60,bvx=3,bvy=4,px2=165,badmScore=0;
+function badmMove(d){px2=Math.max(30,Math.min(300,px2+d*35))}
+function startBadm(){stopAll();bx=165;by=60;bvx=3;bvy=4;badmScore=0;var cv=document.getElementById('badmCv'),x=cv.getContext('2d');
+ every(function(){bx+=bvx;by+=bvy;if(bx<15||bx>315)bvx*=-1;if(by<20)bvy=Math.abs(bvy);
+  if(by>360&&by<395&&Math.abs(bx-px2)<45){bvy=-Math.abs(bvy)-.2;bvx+=(bx-px2)/18;badmScore++;saveCoins(2)}
+  if(by>420){stopAll();document.getElementById('badmMsg').textContent='落地啦！接了 '+badmScore+' 球';return}
+  x.clearRect(0,0,330,420);x.fillStyle='#e6f7ff';x.fillRect(0,0,330,420);x.font='36px serif';x.fillText('🏸',bx-18,by);x.fillText('🐱',px2-20,405);x.fillText('🎀',px2-8,378);
+  document.getElementById('badmMsg').textContent='接球 '+badmScore+' 个'},30)}
+/* 叠排骨塔 */
+var tower=[],towerX=165,towerDir=3;
+function startTower(){stopAll();tower=[];towerX=165;var cv=document.getElementById('towerCv'),x=cv.getContext('2d');
+ every(function(){towerX+=towerDir;if(towerX<40||towerX>290)towerDir*=-1;
+  x.clearRect(0,0,330,420);x.fillStyle='#fff7e6';x.fillRect(0,0,330,420);x.font='38px serif';
+  tower.forEach(function(t,i){x.fillText('🍖',t-20,400-i*34)});
+  x.fillText('🍖',towerX-20,400-tower.length*34-50);x.fillText('🐱🎀',10,50)},30)}
+function dropTower(){var top=tower.length?tower[tower.length-1]:165;
+ if(tower.length&&Math.abs(towerX-top)>55){document.getElementById('towerMsg').textContent='歪啦塔倒了！叠了 '+tower.length+' 层';stopAll();return}
+ tower.push(towerX);saveCoins(5);document.getElementById('towerMsg').textContent='叠了 '+tower.length+' 层 +5金币'}
+/* 躲戒尺雨 */
+var rainLane=1,rainItems=[],rainScore=0,rainHp=3;
+function rainMove(d){rainLane=Math.max(0,Math.min(2,rainLane+d))}
+function startRain(){stopAll();rainItems=[];rainScore=0;rainHp=3;var cv=document.getElementById('rainCv'),x=cv.getContext('2d');
+ every(function(){if(Math.random()<.3)rainItems.push({l:Math.floor(Math.random()*3),y:-30,t:Math.random()<.7?'📏':'🍬'});
+  x.clearRect(0,0,330,420);x.fillStyle='#ffe3f0';x.fillRect(0,0,330,420);x.font='42px serif';x.fillText('🐱',rainLane*110+32,385);x.fillText('🎀',rainLane*110+48,358);
+  rainItems=rainItems.filter(function(it){it.y+=8;x.fillText(it.t,it.l*110+34,it.y);
+   if(it.y>345&&it.y<400&&it.l==rainLane){if(it.t=='🍬'){rainScore+=10;saveCoins(10)}else{rainHp--;if(rainHp<=0){stopAll();document.getElementById('rainMsg').textContent='被戒尺打到啦！得分 '+rainScore;return false}}return false}
+   return it.y<450});
+  if(rainHp>0)document.getElementById('rainMsg').textContent='得分 '+rainScore+' · 还能挨 '+rainHp+' 下'},50)}
+/* 喂猫小然 */
+var full=30,happy=50;
+function feedCat(k){var f=document.getElementById('catFace'),m=document.getElementById('feedMsg');
+ if(k=='🎾'){happy=Math.min(100,happy+20);f.textContent='🥰🎀';m.textContent='陪小然玩，开心啦'}
+ else{full=Math.min(100,full+20);happy=Math.min(100,happy+10);f.textContent='😋🎀';m.textContent='吃'+k+'真香，萌萌哒'}
+ if(full>=100&&happy>=100){saveCoins(30);full=30;happy=50;m.textContent='喂饱哄开心啦！+30金币🎉'}
+ document.getElementById('full').textContent=full;document.getElementById('happy').textContent=happy}
+/* 背古诗 */
+var poems=[['床前明月光，下一句？',['疑是地上霜','举头望明月','低头思故乡'],0],['大江东去，浪淘尽，下一句？',['千古风流人物','故垒西边','乱石穿空'],0],['春眠不觉晓，下一句？',['处处闻啼鸟','夜来风雨声','花落知多少'],0],['白日依山尽，下一句？',['黄河入海流','欲穷千里目','更上一层楼'],0],['鹅鹅鹅，下一句？',['曲项向天歌','白毛浮绿水','红掌拨清波'],0]],poemI=0;
+function initPoem(){poemI=0;showPoem()}
+function showPoem(){if(poemI>=poems.length){saveCoins(50);document.getElementById('poemQ').textContent='全背完啦！+50金币🎉';document.getElementById('poemOpts').innerHTML='';return}
+ var p=poems[poemI];document.getElementById('poemQ').textContent='第'+(poemI+1)+'关：'+p[0];
+ var box=document.getElementById('poemOpts');box.innerHTML='';
+ p[1].forEach(function(o,i){var b=document.createElement('button');b.className='act';b.textContent=o;b.onclick=function(){if(i==p[2]){saveCoins(10);poemI++;document.getElementById('poemMsg').textContent='答对啦 +10金币';showPoem()}else document.getElementById('poemMsg').textContent='不对，再想想'};box.appendChild(b)})}
 </script></body></html>
